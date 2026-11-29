@@ -18,8 +18,8 @@ jobs:
 
       - name: Installer Python
         uses: actions/setup-python@v5
-          with:
-            python-version: '3.x'
+        with:
+          python-version: '3.x'
 
       - name: Lancer build.py
         run: |
@@ -27,8 +27,8 @@ jobs:
 
       - name: Préparer GitHub Pages
         uses: actions/upload-pages-artifact@v3
-          with:
-            path: '.'
+        with:
+          path: '.'
 
       - name: Déployer
         uses: actions/deploy-pages@v4
