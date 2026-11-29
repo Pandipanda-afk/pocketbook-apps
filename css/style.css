@@ -1,0 +1,345 @@
+/* eink.css is based on an even more simplified version of simplecss.org */
+
+:root {
+	color-scheme: light dark;
+	/* START LIGHT */
+	--fg-color: #1A1A1A;
+	--bg-color: #FAF7F2;
+	--header-bg-color: #F0EAE0;
+	--header-fg-color: #1A1A1A;
+	--border-color: #C9BFAE;
+	--button-bg-color: #E4DCCB;
+	--button-fg-color: #1A1A1A;
+	--muted-fg-color: #6B6558;
+	/* END LIGHT */
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		/* START DARK */
+		/* A mid-grey rather than near-black background is deliberate: E Ink
+		   displays aren't backlit, so true black just means more ink with
+		   no contrast benefit, and a mid-grey holds up better on the panels
+		   that do support a dark palette. */
+		--fg-color: #FFF;
+		--bg-color: #666;
+		--header-bg-color: #333;
+		--header-fg-color: #FFF;
+		--border-color: #EEE;
+		--button-bg-color: #EEE;
+		--button-fg-color: #000;
+		--muted-fg-color: #CCC;
+		/* END DARK */
+	}
+}
+
+/* The Light/Dark nav links set html.light / html.dark (see build.py). These
+   rules force that choice regardless of the OS-level prefers-color-scheme -
+   :root.light/.dark has higher specificity than the plain :root rules above,
+   including the one inside the dark media query, so it always wins. */
+:root.light {
+	--fg-color: #1A1A1A;
+	--bg-color: #FAF7F2;
+	--header-bg-color: #F0EAE0;
+	--header-fg-color: #1A1A1A;
+	--border-color: #C9BFAE;
+	--button-bg-color: #E4DCCB;
+	--button-fg-color: #1A1A1A;
+	--muted-fg-color: #6B6558;
+}
+
+:root.dark {
+	--fg-color: #FFF;
+	--bg-color: #666;
+	--header-bg-color: #333;
+	--header-fg-color: #FFF;
+	--border-color: #EEE;
+	--button-bg-color: #EEE;
+	--button-fg-color: #000;
+	--muted-fg-color: #CCC;
+}
+
+html {
+	font-family: sans-serif;
+}
+
+body {
+	/* Plain fallback values first for browsers that can't parse var() at all -
+	   they'll ignore the invalid var() line below and keep this instead. */
+	color: #1A1A1A;
+	color: var(--fg-color);
+	background: #FAF7F2;
+	background: var(--bg-color);
+	font-size: 24px;
+	line-height: 1.75;
+	margin: 0;
+}
+
+/* Styling a div within main to better handle the basic browser in Kindle devices */
+main div {
+	display: block;
+	width: 100%;
+	max-width: 45rem;
+	margin: 1rem auto 0;
+	padding: 0 3rem; /* doubled the padding on left and right to avoid stretching to the edge and have some breathing space */
+	text-align: left;
+	box-sizing: border-box;
+}
+
+main {
+	text-align: center;
+}
+
+header {
+	color: #1A1A1A;
+	color: var(--header-fg-color);
+	background: #F0EAE0;
+	background: var(--header-bg-color);
+	border-bottom: 1px solid #C9BFAE;
+	border-bottom: 1px solid var(--border-color);
+	padding: 1.5rem;
+	margin-bottom: 3rem;
+}
+
+.tagline {
+	margin: 0 auto;
+	max-width: 30rem;
+	color: #6B6558;
+	color: var(--muted-fg-color);
+	font-size: .9rem;
+}
+
+nav {
+	text-align: center;
+}
+
+nav {
+	font-size: 1rem;
+	line-height: 2;
+	padding: 1rem 0;
+}
+
+nav a {
+	margin: 0 1rem 0;
+	border: 1px solid #C9BFAE;
+	border: 1px solid var(--border-color);
+	border-radius: 5px;
+	color: #1A1A1A;
+	color: var(--fg-color);
+	display: inline-block;
+	padding: .1rem 1rem;
+	text-decoration: none;
+	transition: .4s;
+}
+
+nav a:hover {
+	color: #C9BFAE !important;
+	color: var(--border-color) !important;
+	border-color: #C9BFAE;
+	border-color: var(--border-color);
+}
+
+nav a.current:hover {
+	text-decoration: none;
+}
+
+nav .linkgroup {
+	margin: 0 1rem 0;
+}
+nav .linkgroup a {
+	margin: 0 0 0 -1px;
+	border-radius: 0;
+}
+nav .linkgroup a:first-child {
+	margin: 0;
+	border-radius: 5px 0 0 5px;
+}
+nav .linkgroup a:last-child {
+	border-radius: 0 5px 5px 0;
+}
+
+.auto .linkgroup a.autolink,
+.dark .linkgroup a.darklink,
+.light .linkgroup a.lightlink,
+.linkgroup a.selected {
+	text-decoration: underline;
+}
+
+header h1 {
+	line-height: 1.1;
+	text-align: center;
+}
+
+
+h1 {
+	margin-top: 1.7rem;
+	text-align: center;
+}
+
+h2 {
+	margin-top: 1.7rem;
+	text-align: center;
+}
+
+
+a,
+a:visited {
+	color: #1A1A1A;
+	color: var(--fg-color);
+}
+
+a button,
+button,
+input[type="submit"],
+input[type="reset"],
+input[type="button"] {
+	border: none;
+	border-radius: 5px;
+	background: #E4DCCB;
+	background: var(--button-bg-color);
+	font-size: 1rem;
+	color: #1A1A1A;
+	color: var(--button-fg-color);
+	padding: .7rem .9rem;
+	margin: .5rem 0;
+	transition: .4s;
+}
+
+a button[disabled],
+button[disabled],
+input[type="submit"][disabled],
+input[type="reset"][disabled],
+input[type="button"][disabled] {
+	cursor: default;
+	opacity: .5;
+	cursor: not-allowed;
+}
+
+
+button:focus,
+button:enabled:hover,
+input[type="submit"]:focus,
+input[type="submit"]:enabled:hover,
+input[type="reset"]:focus,
+input[type="reset"]:enabled:hover,
+input[type="button"]:focus,
+input[type="button"]:enabled:hover {
+	opacity: .8;
+}
+
+details {
+	padding: .6rem 1rem;
+	background: #F0EAE0;
+	background: var(--header-bg-color);
+	border: 1px solid #C9BFAE;
+	border: 1px solid var(--border-color);
+	border-radius: 5px;
+	margin-bottom: 1rem;
+}
+
+summary {
+	cursor: pointer;
+	font-weight: bold;
+}
+
+summary .count {
+	font-weight: normal;
+	color: #6B6558;
+	color: var(--muted-fg-color);
+	font-size: .85rem;
+}
+
+details[open] {
+	padding-bottom: .75rem;
+}
+
+details[open] summary {
+	margin-bottom: .5rem;
+}
+
+details[open]>*:last-child {
+	margin-bottom: 0;
+}
+
+
+ol {
+	padding-left: 3rem;
+}
+
+/* The directory listing: no bullets, a hairline divider between entries,
+   the link as the primary line and its description as a smaller muted
+   line beneath - reads as an index rather than a generic bulleted list. */
+ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+ul li {
+	padding: .6rem 0;
+	border-bottom: 1px solid #C9BFAE;
+	border-bottom: 1px solid var(--border-color);
+}
+
+ul li:last-child {
+	border-bottom: none;
+}
+
+ul li a {
+	display: block;
+	font-weight: bold;
+	text-decoration: none;
+}
+
+ul li a:hover {
+	text-decoration: underline;
+}
+
+ul li .desc {
+	display: block;
+	margin-top: .15rem;
+	color: #6B6558;
+	color: var(--muted-fg-color);
+	font-size: .85rem;
+	line-height: 1.4;
+}
+
+
+hr {
+	color: #C9BFAE;
+	color: var(--border-color);
+	border-top: 1px;
+	margin: 1rem auto;
+}
+
+a.addlink {
+	padding: 4px 8px;
+	border-radius: 4px;
+	background: #E4DCCB;
+	background: var(--button-bg-color);
+	color: #1A1A1A;
+	color: var(--button-fg-color);
+	font-size:1.25rem;
+}
+
+
+blockquote {
+	margin: 2rem 0 2rem 2rem;
+	padding: .4rem .8rem;
+	border-left: .35rem solid #C9BFAE;
+	border-left: .35rem solid var(--border-color);
+	opacity: .8;
+	font-style: italic;
+}
+
+
+footer {
+	margin-top: 4rem;
+	padding: 2rem 1rem 1.5rem 1rem;
+	color: #1A1A1A;
+	color: var(--fg-color);
+	font-size: .9rem;
+	text-align: center;
+	border-top: 1px solid #C9BFAE;
+	border-top: 1px solid var(--border-color);
+}
