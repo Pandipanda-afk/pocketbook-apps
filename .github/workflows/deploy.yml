@@ -28,7 +28,7 @@ jobs:
       - name: Préparer GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          path: './build'
 
       - name: Déployer
         uses: actions/deploy-pages@v4
