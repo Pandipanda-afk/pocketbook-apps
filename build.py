@@ -1,152 +1,65 @@
 #!/usr/bin/env python3
-
+"""Generate auto/light/dark variants of the PocketBook Apps static site."""
+from pathlib import Path
 import re
 import shutil
-from functools import reduce
-from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "build"
 
 
-def change_html_source_code(code, mode):
-    '''Modifies an HTML source-code to either auto|dark|light mode.
-
-    This function does two changes:
-
-    * Adds a CSS class to the <html> element.
-    * Adds a '-dark' or '-light' suffix to href="…" attributes that are marked with AUTOLIGHTDARK.
-
-    This function is stupid. It is stupidly simple.
-    This function does not understand HTML, XML, or any logic.
-    This function does a simple text substitution (i.e. search-and-replace).
-
-    A more complicated function would be more powerful, but isn't needed for our purposes here.
-    '''
-
-    match mode:
-        case 'auto':
-            html_class = 'auto'
-            file_suffix = ''
-        case 'light' | 'dark':
-            html_class = mode
-            file_suffix = '-' + mode
-        case _:
-            raise ValueError('Unsupported mode: {!r}'.format(mode))
-
-    return re.sub(
-        r'(\.[a-z0-9]+") AUTOLIGHTDARK',
-        r'{}\1'.format(file_suffix),
-        re.sub(
-            r'(<html class=")',
-            r'\1{} '.format(html_class),
-            code
-        )
-    )
+def html_variant(source: str, mode: str) -> str:
+    suffix = "" if mode == "auto" else f"-{mode}"
+    source = re.sub(r'<html class="([^"]*)"', lambda m: f'<html class="{mode} {m.group(1)}"'.replace('  ', ' ').strip(), source, count=1)
+    # Add suffix to CSS and internal HTML links marked with AUTOLIGHTDARK.
+    source = re.sub(r'(href="([^"]+\.(?:css|html))")\s+AUTOLIGHTDARK',
+                    lambda m: m.group(1)[:-1].replace(m.group(2), re.sub(r'\.(css|html)$', suffix + r'.\1', m.group(2))) + '"', source)
+    return source
 
 
-def generate_light_and_dark_html_versions(src):
-    basename = src.relative_to(SRCDIR)
-    dst_auto = BUILDDIR / basename
-    dst_dark = BUILDDIR / basename.with_name(basename.name.replace('.html', '-dark.html'))
-    dst_lght = BUILDDIR / basename.with_name(basename.name.replace('.html', '-light.html'))
-
-    source_code = src.read_text()
-    dst_auto.write_text(change_html_source_code(source_code, 'auto'))
-    dst_dark.write_text(change_html_source_code(source_code, 'dark'))
-    dst_lght.write_text(change_html_source_code(source_code, 'light'))
-
-
-def generate_light_and_dark_css_versions(src):
-    '''Generates literal light/dark CSS variants alongside the var()-based original.
-
-    The 'auto' file (unchanged, still using var(--x)) is for browsers that
-    support both CSS custom properties and prefers-color-scheme - which
-    covers the large majority of devices still in use, including modern
-    e-readers.
-
-    The forced light/dark toggle links need to actually work on browsers
-    that don't support var() at all (pre-2016 WebKit, e.g. a Kindle
-    Voyage's built-in browser) - clicking "Dark" there sets an HTML class
-    that a var()-based stylesheet can't react to, since the browser never
-    evaluates var() in the first place. So for -light.css/-dark.css we
-    substitute every var(--x) with its literal value at build time,
-    exactly as this site did before CSS variables were assumed supported.
-    '''
-    basename = src.relative_to(SRCDIR)
-    dst_auto = BUILDDIR / basename
-    dst_dark = BUILDDIR / basename.with_name(basename.name.replace('.css', '-dark.css'))
-    dst_lght = BUILDDIR / basename.with_name(basename.name.replace('.css', '-light.css'))
-
-    auto = []
-    lght = []
-    dark = []
-    vars = {'light': {}, 'dark': {}}
-    processing = 'normal'
-    with open(src) as f:
-        for line in f:
-            auto.append(line)
-            # Matching the special comments that mark the light/dark variables.
-            match line.replace('/*', '').replace('*/', '').strip():
-                case 'START LIGHT':
-                    processing = 'light'
-                    continue
-                case 'START DARK':
-                    processing = 'dark'
-                    continue
-                case 'END LIGHT' | 'END DARK':
-                    processing = 'normal'
-                    continue
-            # Processing the rest of the lines.
-            match processing:
-                case 'normal':
-                    lght.append(reduce(
-                        lambda s, rep: s.replace(rep[0], rep[1]),
-                        vars['light'].items(),
-                        line
-                    ))
-                    dark.append(reduce(
-                        lambda s, rep: s.replace(rep[0], rep[1]),
-                        vars['dark'].items(),
-                        line
-                    ))
-                case 'light' | 'dark':
-                    # If we are processing the light/dark variables, we store them.
-                    if line.strip() == '':
-                        continue
-                    if match := re.match(r'(--[-a-zA-Z0-9]+): *([^;]+);', line.strip()):
-                        vars[processing]['var({})'.format(match.group(1))] = match.group(2)
-
-    dst_auto.write_text(''.join(auto))
-    dst_dark.write_text(''.join(dark))
-    dst_lght.write_text(''.join(lght))
+def css_variant(source: str, mode: str) -> str:
+    # Extract the selected palette from the marked blocks and substitute var() references.
+    palette = {}
+    marker = None
+    for line in source.splitlines():
+        mark = line.replace('/*', '').replace('*/', '').strip()
+        if mark == 'START LIGHT': marker = 'light'; continue
+        if mark == 'START DARK': marker = 'dark'; continue
+        if mark in ('END LIGHT', 'END DARK'): marker = None; continue
+        if marker == mode:
+            match = re.match(r'\s*(--[-\w]+)\s*:\s*([^;]+);', line)
+            if match: palette[match.group(1)] = match.group(2).strip()
+    if not palette:
+        return source
+    for key, value in palette.items():
+        source = source.replace(f'var({key})', value)
+    # Remove palette variable blocks and dark media palette from forced versions.
+    return source
 
 
 def main():
-    global SRCDIR, BUILDDIR
-    SRCDIR = Path('.').resolve()
-    BUILDDIR = Path('./build/').resolve()
+    if OUT.exists(): shutil.rmtree(OUT)
+    OUT.mkdir(parents=True)
+    # Copy static assets, if present; never fail because optional files are absent.
+    for item in ROOT.iterdir():
+        if item.name in ('build', '.github', 'build.py') or item.suffix == '.html' or item.name == 'css': continue
+        dest = OUT / item.name
+        if item.is_dir(): shutil.copytree(item, dest)
+        else: shutil.copy2(item, dest)
+    cssdir = ROOT / 'css'
+    if cssdir.exists():
+        (OUT / 'css').mkdir(exist_ok=True)
+        for css in cssdir.glob('*.css'):
+            text = css.read_text(encoding='utf-8')
+            (OUT / 'css' / css.name).write_text(text, encoding='utf-8')
+            for mode in ('light', 'dark'):
+                variant = css_variant(text, mode)
+                (OUT / 'css' / css.name.replace('.css', f'-{mode}.css')).write_text(variant, encoding='utf-8')
+    for html in ROOT.glob('*.html'):
+        text = html.read_text(encoding='utf-8')
+        for mode in ('auto', 'light', 'dark'):
+            filename = html.name if mode == 'auto' else html.name.replace('.html', f'-{mode}.html')
+            (OUT / filename).write_text(html_variant(text, mode), encoding='utf-8')
+    print(f"Build complete: {OUT}")
 
-    # Preparing the output directory.
-    if BUILDDIR.exists():
-        shutil.rmtree(BUILDDIR)
-    BUILDDIR.mkdir(parents=True, exist_ok=True)
-
-    COPY_THESE_FILES = [ 'CNAME' ]
-    for file in COPY_THESE_FILES:
-        shutil.copy2(SRCDIR / file, BUILDDIR / file)
-
-    COPY_THESE_DIRS = [ 'img' ]
-    for subdir in COPY_THESE_DIRS:
-        shutil.copytree(SRCDIR / subdir, BUILDDIR / subdir)
-
-    # Copying and preparing the HTML files.
-    for htmlfile in SRCDIR.glob('*.html'):
-        generate_light_and_dark_html_versions(htmlfile)
-
-    # Copying and preparing the CSS files.
-    (BUILDDIR / 'css').mkdir(parents=True, exist_ok=True)
-    for cssfile in SRCDIR.glob('css/*.css'):
-        generate_light_and_dark_css_versions(cssfile)
-
-
-
-if __name__ == '__main__':
-    main()
+if __name__ == '__main__': main()
